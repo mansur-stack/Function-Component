@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Uyni sog'ingan Kodi</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+        font-family: sans-serif;
+    }
+
+    #game-container {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+        transition: background 2s;
+        /* Fon almashishi uchun */
+    }
+
+    /* Kema */
+    #rocket {
+        position: absolute;
+        font-size: 50px;
+        left: 50px;
+        top: 50%;
+        transition: opacity 0.2s;
+    }
+
+    /* Sayyora */
+    #planet {
+        position: absolute;
+        font-size: 80px;
+        right: 50px;
+        top: 50%;
+        display: none;
+        /* Avvaliga yashirin */
+    }
+
+    /* Meteoritlar */
+    .meteor {
+        position: absolute;
+        font-size: 30px;
+    }
+
+    /* Statistika paneli */
+    #stats {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        color: white;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 10px;
+    }
+
+    #instructions {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        text-align: center;
+        z-index: 100;
+    }
+</style>
+
+<body>
+    <div id="game-container">
+        <div id="instructions">
+            <h2>Uyni sog'ingan Kodi</h2>
+            <p>Strelka tugmalari orqali kemani boshqaring. Meteoritlardan qoching va sayyoraga yetib boring!</p>
+            <button onclick="startGame()">O'yinni boshlash</button>
+        </div>
+
+        <div id="stats">
+            To'qnashuvlar: <span id="hits">0</span> | Vaqt: <span id="timer">0</span>s
+        </div>
+
+        <div id="rocket">🚀</div>
+        <div id="planet">🪐</div>
+    </div>
+
+    <script>
+        let rocket = document.getElementById("rocket");
+        let container = document.getElementById("game-container");
+        let hitsDisplay = document.getElementById("hits");
+        let timerDisplay = document.getElementById("timer");
+
+        let rocketX = 50,
+            rocketY = 300;
+        let hits = 0,
+            time = 0;
+        let gameActive = false;
+
+        // 1. Harakatlanish (Strelka tugmalari)
+        document.addEventListener("keydown", (e) => {
+            if (!gameActive) return;
+            if (e.key === "ArrowUp") rocketY -= 20;
+            if (e.key === "ArrowDown") rocketY += 20;
+            if (e.key === "ArrowLeft") rocketX -= 20;
+            if (e.key === "ArrowRight") rocketX += 20;
+
+            rocket.style.left = rocketX + "px";
+            rocket.style.top = rocketY + "px";
+        });
+
+        // 2. Fonlarni almashtirish (Kamida 3 ta fon)
+        const backgrounds = [
+            "radial-gradient(circle, #1b2735 0%, #090a0f 100%)",
+            "radial-gradient(circle, #020111 10%, #3a4466 100%)",
+            "black",
+        ];
+        let bgIndex = 0;
+        setInterval(() => {
+            if (gameActive) {
+                bgIndex = (bgIndex + 1) % backgrounds.length;
+                container.style.background = backgrounds[bgIndex];
+            }
+        }, 5000);
+
+        // 3. Meteoritlar yaratish
+        function createMeteor() {
+            if (!gameActive) return;
+            let meteor = document.createElement("div");
+            meteor.className = "meteor";
+            meteor.innerHTML = "☄️";
+            meteor.style.left = window.innerWidth + "px";
+            meteor.style.top = Math.random() * window.innerHeight + "px";
+            container.appendChild(meteor);
+
+            let moveInterval = setInterval(() => {
+                let currentLeft = parseInt(meteor.style.left);
+                meteor.style.left = currentLeft - 5 + "px";
+
+                // To'qnashuvni tekshirish
+                if (checkCollision(rocket, meteor)) {
+                    hits++;
+                    hitsDisplay.innerText = hits;
+                    rocket.style.opacity = "0"; // Kema yo'qoladi
+                    setTimeout(() => (rocket.style.opacity = "1"), 300); // Qayta paydo bo'ladi
+                    meteor.remove();
+                    clearInterval(moveInterval);
+                }
+
+                if (currentLeft < -50) {
+                    meteor.remove();
+                    clearInterval(moveInterval);
+                }
+            }, 20);
+        }
+
+        // 4. To'qnashuvni aniqlash funksiyasi
+        function checkCollision(a, b) {
+            let aRect = a.getBoundingClientRect();
+            let bRect = b.getBoundingClientRect();
+            return !(
+                aRect.top > bRect.bottom ||
+                aRect.bottom < bRect.top ||
+                aRect.right < bRect.left ||
+                aRect.left > bRect.right
+            );
+        }
+
+        // 5. O'yinni boshlash
+        function startGame() {
+            document.getElementById("instructions").style.display = "none";
+            gameActive = true;
+
+            // Taymer
+            setInterval(() => {
+                if (gameActive) {
+                    time++;
+                    timerDisplay.innerText = time;
+                }
+            }, 1000);
+
+            // Meteoritlar oqimi
+            setInterval(createMeteor, 1000);
+
+            // Ma'lum vaqtdan keyin sayyora paydo bo'lishi (10 soniya)
+            setTimeout(() => {
+                let planet = document.getElementById("planet");
+                planet.style.display = "block";
+
+                // G'alaba tekshiruvi
+                let winCheck = setInterval(() => {
+                    if (checkCollision(rocket, planet)) {
+                        gameActive = false;
+                        alert(
+                            `G'alaba! Sayyoraga yetib keldingiz.\nKetgan vaqt: ${time}s\nTo'qnashuvlar: ${hits}`
+                        );
+                        location.reload(); // Qayta boshlash
+                        clearInterval(winCheck);
+                    }
+                }, 100);
+            }, 10000);
+        }
+
+
+    </script>
+</body>
+
+</html>
